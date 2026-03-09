@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>哲学主人格</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #000000;
+      --fg: #ffffff;
+      --accent: #ffffff;
+      --muted: #aaaaaa;
+      --border-subtle: #333333;
+      --transition-fast: 220ms ease-out;
+      --transition-slow: 420ms ease-out;
+    }
+
+    body {
+      position: relative;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: "Times New Roman", "Songti SC", "STSong", "Noto Serif SC", serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* 背景点缀：顶部至标题区域的淡淡竖线 */
+    body::before {
+      content: "";
+      position: fixed;
+      left: 50%;
+      top: 0;
+      width: 1px;
+      height: 28vh;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.06), transparent);
+      transform: translateX(-50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 40px 18px 34px;
+    }
+
+    .frame {
+      width: 100%;
+      max-width: 540px;
+      margin-left: auto;
+      margin-right: auto;
+      border: 1px solid var(--border-subtle);
+      padding: 22px 22px 24px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .frame::before {
+      content: "";
+      position: absolute;
+      inset: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition:
+        opacity var(--transition-slow),
+        transform var(--transition-slow);
+    }
+
+    .screen.active {
+      position: relative;
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .screen-title {
+      font-size: 22px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .divider {
+      width: 100%;
+      height: 1px;
+      background: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(255, 255, 255, 0.4) 18%,
+        rgba(255, 255, 255, 0.4) 82%,
+        transparent 100%
+      );
+      margin: 18px 0 26px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--accent);
+      color: var(--fg);
+      background: transparent;
+      padding: 10px 26px;
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: pointer;
+      outline: none;
+      transition:
+        background var(--transition-fast),
+        color var(--transition-fast),
+        transform 140ms ease-out,
+        border-color var(--transition-fast);
+    }
+
+    .btn span {
+      margin-left: 10px;
+      font-size: 11px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:hover {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .btn-ghost {
+      border-color: var(--border-subtle);
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      padding: 8px 16px;
+      text-transform: uppercase;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--fg);
+      color: var(--fg);
+      background: transparent;
+    }
+
+    .meta {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .meta small {
+      font-size: 10px;
+    }
+
+    /* 题目块容器：旧题 0.7s 淡出 → 换题 → 新题 0.7s 淡入（首页到第一题无淡出） */
+    .question-block {
+      transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+    }
+
+    .question-block.question-exit {
+      opacity: 0;
+      transform: translateY(-10px);
+      transition-duration: 0.7s;
+    }
+
+    .question-block.question-enter {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .question-block.question-enter-active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .question-card {
+      border: 1px solid var(--border-subtle);
+      padding: 18px 16px 14px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-footer {
+      margin-bottom: 14px;
+    }
+
+    .btn-retrace {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      padding: 6px 0;
+      transition: color var(--transition-fast);
+    }
+
+    .btn-retrace:hover {
+      color: var(--fg);
+    }
+
+    .btn-retrace-cn {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    .btn-retrace.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .question-text {
+      font-size: 16px;
+      line-height: 1.7;
+      margin-bottom: 16px;
+    }
+
+    .options {
+      list-style: none;
+    }
+
+    .option {
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .option button {
+      width: 100%;
+      text-align: left;
+      padding: 10px 2px;
+      background: none;
+      border: none;
+      color: inherit;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      transition:
+        color var(--transition-fast),
+        transform 140ms ease-out;
+    }
+
+    .option button:hover {
+      color: var(--accent);
+      transform: translateX(2px);
+    }
+
+    .option-label {
+      max-width: calc(100% - 50px);
+      line-height: 1.6;
+    }
+
+    .option-index {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+
+    .progress-line {
+      height: 1px;
+      width: 100%;
+      background: #1a1a1a;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-line-inner {
+      height: 100%;
+      width: 0%;
+      background: #ffffff;
+      transition: width 260ms ease-out;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 2px;
+    }
+
+    .badge {
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      padding: 5px 10px 4px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .result-name {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      text-align: center;
+      margin-top: 4px;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .result-title-cn {
+      font-size: 1rem;
+      text-align: center;
+      margin-bottom: 10px;
+      color: var(--muted);
+    }
+
+    .result-section-title {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 28px;
+      margin-bottom: 6px;
+    }
+
+    .result-body {
+      font-size: 14px;
+      line-height: 1.8;
+      color: #e3e3e3;
+      white-space: pre-line;
+    }
+
+    .footnote {
+      margin-top: 16px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .corner-mark {
+      position: absolute;
+      right: 22px;
+      top: 22px;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    #screen-result .meta {
+      margin-bottom: 4px;
+    }
+
+    /* 结果页：置顶、无巨大留白，古典档案感 */
+    #screen-result {
+      margin-top: 0;
+      padding-top: 6px;
+      padding-bottom: 8px;
+    }
+
+    #screen-result .result-name {
+      font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+    }
+
+    /* 结果页顶部竖线 */
+    #screen-result::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 22px;
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
+      pointer-events: none;
+    }
+
+    /* 古典纹样：结果页四角细线边框（手稿质感） */
+    #screen-result .result-ornament {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: rgba(255, 255, 255, 0.12);
+      border-style: solid;
+      border-width: 0;
+      pointer-events: none;
+    }
+
+    #screen-result .result-ornament-tl {
+      top: 8px;
+      left: 0;
+      border-top-width: 1px;
+      border-left-width: 1px;
+    }
+
+    #screen-result .result-ornament-tr {
+      top: 8px;
+      right: 0;
+      border-top-width: 1px;
+      border-right-width: 1px;
+    }
+
+    #screen-result .result-ornament-bl {
+      bottom: 8px;
+      left: 0;
+      border-bottom-width: 1px;
+      border-left-width: 1px;
+    }
+
+    #screen-result .result-ornament-br {
+      bottom: 8px;
+      right: 0;
+      border-bottom-width: 1px;
+      border-right-width: 1px;
+    }
+
+    @media (max-width: 749px) {
+      .app {
+        padding-top: 40px;
+      }
+
+      #screen-result {
+        padding-top: 6px;
+      }
+    }
+
+    @media (min-width: 750px) {
+      .app {
+        padding-top: 80px;
+      }
+
+      #screen-result {
+        padding-top: 8px;
+      }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 400px) {
+      .frame {
+        padding: 22px 16px 22px;
+      }
+      .screen-title {
+        font-size: 20px;
+      }
+      .subtitle {
+        font-size: 13px;
+      }
+      .question-text {
+        font-size: 15px;
+      }
+      .option button {
+        font-size: 13px;
+      }
+    }
+    /* 生成海报时：去掉顶部留白，隐藏按钮，保持画面纯粹 */
+    body.poster-capturing .app {
+      padding-top: 0;
+    }
+
+    body.poster-capturing .frame {
+      padding-top: 10px;
+    }
+
+    body.poster-capturing #screen-result {
+      padding-top: 2px;
+    }
+
+    body.poster-capturing .corner-mark {
+      top: 10px;
+    }
+
+    body.poster-capturing #restartBtnTop,
+    body.poster-capturing #restartBtnBottom,
+    body.poster-capturing #shareBtn {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="frame">
+      <div class="corner-mark">PHILO-TYPE</div>
+
+      <!-- 封面页 -->
+      <section id="screen-cover" class="screen active">
+        <div class="screen-title">哲学主人格</div>
+        <div class="subtitle">
+          你的思想底色，决定你看见的世界。<br />
+          通过数道日常抉择，窥见你在认知、伦理与本体论上的隐秘偏好。
+        </div>
+        <div class="divider"></div>
+        <button id="startBtn" class="btn">
+          进入测试
+          <span>ENTER</span>
+        </button>
+        <p class="footnote">
+          本测试并非学术量表，而是一面温柔的哲学镜子。请以真实直觉作答，不必纠结“正确答案”。
+        </p>
+      </section>
+
+      <!-- 测试页 -->
+      <section id="screen-quiz" class="screen" aria-hidden="true">
+        <div class="question-block" id="questionBlock">
+          <div class="meta">
+            <div>PHILOSOPHY ARCHETYPE TEST</div>
+            <div><small id="metaProgress">Q1 / 32</small></div>
+          </div>
+          <div class="question-card" id="questionCard">
+            <div id="questionText" class="question-text"></div>
+            <ul id="optionsContainer" class="options"></ul>
+          </div>
+        </div>
+        <div class="quiz-footer">
+          <button type="button" id="retraceBtn" class="btn-retrace" aria-label="返回上一题">← RETRACE <span class="btn-retrace-cn">/ 返回</span></button>
+        </div>
+        <div class="progress-line">
+          <div id="progressInner" class="progress-line-inner"></div>
+        </div>
+        <p class="footnote">
+          请根据“此刻的你”作答，而非“理想中的自己”。没有评分高低，只有路径不同。
+        </p>
+      </section>
+
+      <!-- 结果页 -->
+      <section id="screen-result" class="screen" aria-hidden="true">
+        <div class="result-ornament result-ornament-tl" aria-hidden="true"></div>
+        <div class="result-ornament result-ornament-tr" aria-hidden="true"></div>
+        <div class="result-ornament result-ornament-bl" aria-hidden="true"></div>
+        <div class="result-ornament result-ornament-br" aria-hidden="true"></div>
+        <div class="meta">
+          <div>YOUR PHILOSOPHICAL BASE TONE</div>
+          <button id="restartBtnTop" class="btn btn-ghost" type="button">重新测试</button>
+        </div>
+
+        <div class="result-name" id="resultNameEn">EXISTENTIAL PATHFINDER</div>
+        <div class="result-title-cn" id="resultNameCn">存在主义探路者</div>
+
+        <div class="badge-row" id="badgeRow">
+          <!-- 维度标签将通过 JS 注入 -->
+        </div>
+
+        <div class="result-section-title">解析</div>
+        <div class="result-body" id="resultDescription">
+          <!-- 文本通过 JS 注入 -->
+        </div>
+
+        <p class="footnote">
+          任何人格划分都只是“临时坐标”。真正重要的，是你在读完这些话之后，
+          是否更温柔地理解了自己看世界的方式。
+        </p>
+
+        <button id="restartBtnBottom" class="btn" type="button" style="margin-top:18px;">
+          再测一次
+          <span>RETAKE</span>
+        </button>
+
+        <button id="shareBtn" class="btn btn-ghost" type="button" style="margin-top:10px; width:100%; justify-content:center;">
+          生成精美分享海报
+        </button>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    // 题目与结果定义 ------------------------------------
+    const questions = [
+      // 维度一：主体意志 (dim 0)
+      {
+        dim: 0,
+        text: "假如世界是一场即将散场的荒诞剧，你认为“我”存在的意义是？",
+        options: [
+          { text: "作为唯一的导演，决定这场戏如何落幕。", type: "A" },
+          { text: "哪怕台下空无一人，也要完成最华丽的谢幕。", type: "B" },
+          { text: "成为台下的一把椅子，静默地承载所有喧嚣。", type: "C" },
+          { text: "像烟雾一样散去，不留下一句台词。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "当你独自面对深不见底的深渊时，你的第一反应是？",
+        options: [
+          { text: "向它呐喊，直到它回传属于我的声音。", type: "A" },
+          { text: "在深渊边缘修筑堡垒，确立我的领地。", type: "B" },
+          { text: "闭上眼，感受身体与黑暗融为一体。", type: "C" },
+          { text: "意识到深渊与我，本就是同一种虚无。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "如果上帝已死，荒原上没有任何规则，你会？",
+        options: [
+          { text: "亲自颁布法典，成为这片荒原的新神。", type: "A" },
+          { text: "用双脚踏出一条属于自己的荆棘之路。", type: "B" },
+          { text: "随风而动，哪里有水源就倒在哪里。", type: "C" },
+          { text: "忘记“规则”这个词，像草木一样自然枯荣。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "关于“自律”，你的底层逻辑更接近？",
+        options: [
+          { text: "这种“自我立法”的庄严时刻让我感到自由。", type: "A" },
+          { text: "它是对抗外界平庸侵蚀的最后武器。", type: "B" },
+          { text: "顺应天时地利，不必刻意强求秩序。", type: "C" },
+          { text: "所谓的“律”不过是给流动的生命套上的枷锁。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "在一段关系中，你最恐惧的事情是？",
+        options: [
+          { text: "失去对自我边界的绝对控制权。", type: "A" },
+          { text: "被对方的意志同化，变得不再鲜明。", type: "B" },
+          { text: "无法与对方达成那种“水乳交融”的消融感。", type: "C" },
+          { text: "执着于“你我”之分而产生的无穷内耗。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "你如何看待那些被世俗定义的“勋章”与“成就”？",
+        options: [
+          { text: "它们是我意志在现实世界投射出的纪念碑。", type: "A" },
+          { text: "证明我曾征服过这片贫瘠土地的证据。", type: "B" },
+          { text: "只是流水中偶然泛起的泡沫，终将破碎。", type: "C" },
+          { text: "虚名是自我设置的牢笼，阻碍我回归本真。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "想象你正在创作一幅画，你会如何处理“留白”？",
+        options: [
+          { text: "它是为了衬托主体物更加孤傲与突出。", type: "A" },
+          { text: "留白处也必须由我精心设计的意图填满。", type: "B" },
+          { text: "让留白成为主角，让一切可见之物显得多余。", type: "C" },
+          { text: "无所谓处理，笔墨至处即是自然。", type: "D" }
+        ]
+      },
+      {
+        dim: 0,
+        text: "如果生命可以重来，你希望自己是？",
+        options: [
+          { text: "一颗恒星，即便孤独也要燃尽自己照亮星系。", type: "A" },
+          { text: "一把名剑，在不断地打磨中确立极致的锋芒。", type: "B" },
+          { text: "一汪湖水，倒映万物却不拥有任何一物。", type: "C" },
+          { text: "一粒尘埃，在光影中无拘无束地漂浮。", type: "D" }
+        ]
+      },
+
+      // 维度二：认知底色 (dim 1)
+      {
+        dim: 1,
+        text: "当你走进一座宏伟的哥特式大教堂，你最先注意到的是？",
+        options: [
+          { text: "这种力学结构如何支撑起如此高耸的穹顶。", type: "A" },
+          { text: "空间布局中蕴含的数学比例与神圣秩序。", type: "B" },
+          { text: "彩绘玻璃破碎出的光影在皮肤上跳动的冷感。", type: "C" },
+          { text: "一种被庞大存在感瞬间击中的、无法言说的战栗。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "如果你拥有一台可以预测未来的超级计算机，你会？",
+        options: [
+          { text: "欣喜于混乱的人生终于可以被逻辑彻底推导。", type: "A" },
+          { text: "试图通过分析数据，寻找规避风险的最优解。", type: "B" },
+          { text: "感到索然无味，因为“确定性”杀死了生活的美感。", type: "C" },
+          { text: "拒绝使用它，我宁愿在未知的迷雾中盲目漫游。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "你如何理解“真理”这个词？",
+        options: [
+          { text: "它是通过严密的逻辑推导，最终闭合的链条。", type: "A" },
+          { text: "它是客观存在的、不以人的意志为转移的公理。", type: "B" },
+          { text: "它是诗人笔下那些闪烁其词、只能感悟的瞬间。", type: "C" },
+          { text: "它是主观体验的极值，每个人都有自己的真理。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "面对一张复杂的精密电路图或公式，你的感受更接近？",
+        options: [
+          { text: "一种掌控复杂系统的智力愉悦感。", type: "A" },
+          { text: "赞叹于世界运行底层规律的简洁与力量。", type: "B" },
+          { text: "感到压抑，这些线条和数字正在肢解生动的世界。", type: "C" },
+          { text: "仅仅将其视为一种具有几何美感的抽象纹样。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "当你陷入一段深刻的痛苦时，你会尝试？",
+        options: [
+          { text: "像医生剖析尸体一样，冷静分析痛苦的逻辑来源。", type: "A" },
+          { text: "制定一套详细的计划，用理性的行动将其消解。", type: "B" },
+          { text: "将这种痛苦转化为一种文字、旋律或意象。", type: "C" },
+          { text: "沉溺并观察这种痛苦，感受它在生命中留下的刻度。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "你认为语言的终极使命是？",
+        options: [
+          { text: "尽可能精准、无歧义地传递信息与知识。", type: "A" },
+          { text: "构建严谨的思维框架，让混乱的世界变得有序。", type: "B" },
+          { text: "捕捉那些“言外之意”，传递不可言说的情绪。", type: "C" },
+          { text: "语言本身就是一场华丽的修辞冒险，美高于含义。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "如果你观察一棵在风中摇曳的树，你更倾向于认为？",
+        options: [
+          { text: "它是复杂的生物化学反应与物理受力后的结果。", type: "A" },
+          { text: "它代表着自然界中一种高效的能量获取系统。", type: "B" },
+          { text: "它是大地写给天空的一首带有孤独色彩的诗。", type: "C" },
+          { text: "它是一团绿色的火焰，在视野中永恒地流动。", type: "D" }
+        ]
+      },
+      {
+        dim: 1,
+        text: "关于“命运”，你的认知倾向于？",
+        options: [
+          { text: "一连串因果律推导出的必然结果。", type: "A" },
+          { text: "一场关于概率、博弈与选择的算法游戏。", type: "B" },
+          { text: "充满戏剧性的、带有宿命感的悲剧艺术。", type: "C" },
+          { text: "意识流中偶然泛起的涟漪，毫无章法可言。", type: "D" }
+        ]
+      },
+
+      // 维度三：生存姿态 (dim 2)
+      {
+        dim: 2,
+        text: "“西西弗斯推石上山，你认为他的幸福来自于？”",
+        options: [
+          { text: "对巨石轨迹的绝对掌控，以及肌肉紧绷时的存在感。", type: "A" },
+          { text: "明知无望却依然向上推升的、对命运的顽强反击。", type: "B" },
+          { text: "转身下山时，那段不被巨石束缚的、空灵的沉默。", type: "C" },
+          { text: "意识到“推石”本身就是一场幻象，从而在心理上彻底放弃。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "在一场关乎群体利益的激烈争论中，你通常扮演的角色是？",
+        options: [
+          { text: "旗手，提出清晰的纲领并试图说服所有人。", type: "A" },
+          { text: "粘合剂，在混乱中建立秩序，维护讨论的进行。", type: "B" },
+          { text: "旁观者，坐在阴影里分析每个人表演痕迹下的逻辑。", type: "C" },
+          { text: "缺席者，这种庸常的纷争不值得浪费我的一秒钟。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "如果你被困在一座孤岛，唯一能让你活下去的动力是？",
+        options: [
+          { text: "每天记录日出，在沙滩上修筑足以被卫星发现的求救标志。", type: "A" },
+          { text: "驯服荒野，证明人类文明在极端环境下依然可以延续。", type: "B" },
+          { text: "坐在礁石上听海浪，感受一种前所未有的、纯粹的虚度。", type: "C" },
+          { text: "观察自己逐渐衰亡的过程，将其视为一场关于孤独的实验。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "你如何评价“责任”这个概念？",
+        options: [
+          { text: "它是自我扩张的必然路径，是一个强者对世界的承诺。", type: "A" },
+          { text: "它是社会契约的基石，每个人都应是维持秩序的一环。", type: "B" },
+          { text: "它是一种隐形的监视，是强者统治弱者的道德工具。", type: "C" },
+          { text: "它是人为发明的沉重枷锁，阻碍了个体回归自然的灵性。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "当你面对一个无法改变的悲剧结果时，你会？",
+        options: [
+          { text: "愤怒地撞向南墙，哪怕只是为了留下一点裂痕。", type: "A" },
+          { text: "迅速分析残局，在废墟上寻找重建微小秩序的可能性。", type: "B" },
+          { text: "吟诵一首哀歌，用审美的眼光去消解悲剧的残酷。", type: "C" },
+          { text: "闭上眼，告诉自己这一切不过是宏大宇宙中的一粒尘埃。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "关于“当下”，你的生活哲学更倾向于？",
+        options: [
+          { text: "在喧嚣的派对中尽情享受酒精和音乐，透支生命的热度。", type: "A" },
+          { text: "精确地管理时间，确保每一刻都在通往某个预设的目标。", type: "B" },
+          { text: "做一个隐形人，坐在角落看窗外的月亮，感受时间的流淌。", type: "C" },
+          { text: "既然万物皆虚幻，当下也不过是幻觉中稍纵即逝的一帧。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "你认为一个理想的英雄应该是？",
+        options: [
+          { text: "即使知道前方是深渊，也要高举火把纵身跃入的勇者。", type: "A" },
+          { text: "在繁杂的日常中，依然能维持理性与尊严的普通人。", type: "B" },
+          { text: "像陶渊明一样，在权力与名望的巅峰选择“采菊东篱下”。", type: "C" },
+          { text: "那个看透了世间一切繁文缛节，选择不参与任何博弈的智者。", type: "D" }
+        ]
+      },
+      {
+        dim: 2,
+        text: "如果要为你的墓志铭写一句话，你更倾向于？",
+        options: [
+          { text: "“我来过，我看见，我征服。”", type: "A" },
+          { text: "“此人一生致力于构建某种确定的意义。”", type: "B" },
+          { text: "“他在这里安静地躺着，像他从未被打扰过一样。”", type: "C" },
+          { text: "“一个偶然路过这里的、不具名的观测者。”", type: "D" }
+        ]
+      },
+
+      // 维度四：悲剧审美 (dim 3)
+      {
+        dim: 3,
+        text: "你如何看待生命中那些“无法弥补的遗憾”？",
+        options: [
+          { text: "它们是命运赐予的刻刀，塑造了我灵魂最深刻的轮廓。", type: "A" },
+          { text: "它们证明了我曾热烈地投入过，痛苦是存在的最高奖赏。", type: "B" },
+          { text: "它们是偶然掉进眼睛里的沙子，除了流泪并无深意。", type: "C" },
+          { text: "所谓的“遗憾”不过是人类在虚无中自作多情的修辞。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "如果你的一生被写成一本书，你希望它的基调是？",
+        options: [
+          { text: "即使最终毁灭，也要在高潮处戛然而止的史诗。", type: "A" },
+          { text: "一场关于尊严与命运博弈的、庄严的希腊悲剧。", type: "B" },
+          { text: "一本随手涂鸦、边写边丢的散页日记。", type: "C" },
+          { text: "一张全然的白纸，或者一段没有意义的乱码。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "面对一处古代文明的断壁残垣，你的第一感受是？",
+        options: [
+          { text: "一种跨越千年的、属于英雄时代的余温。", type: "A" },
+          { text: "感叹人类意志在废墟上重建秩序的伟大。", type: "B" },
+          { text: "仅仅是石块与泥土在物理时间下的自然坍塌。", type: "C" },
+          { text: "意识到万物最终都将归于死寂，繁华本身就是虚妄。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "你如何评价“竞争”在生命中的地位？",
+        options: [
+          { text: "它是社会进步与自我完善的终极动力。", type: "A" },
+          { text: "它是一场证明主体意志高于平庸现实的较量。", type: "B" },
+          { text: "它毫无意义，只会增加众生无谓的痛苦。", type: "C" },
+          { text: "竞争不过是荒诞剧场里的一场闹剧。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "当你独处时，那种涌上心头的寂静感对你而言是？",
+        options: [
+          { text: "自由，这是我思考和自我立法的神圣时间。", type: "A" },
+          { text: "勋章，这种高处的寒冷唯有强者可以忍受。", type: "B" },
+          { text: "恐惧，虚无感会像潮水一样无声地涌来。", type: "C" },
+          { text: "寂静只是寂静，我既无自由也无恐惧，我只是在那。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "如果你必须选择一种“死亡”的意象，你会选？",
+        options: [
+          { text: "燃烧的森林，在灰烬中释放最后的光热。", type: "A" },
+          { text: "归鞘的名剑，完成了使命后的终极肃穆。", type: "B" },
+          { text: "枯萎的落叶，静悄悄地腐烂在泥土里。", type: "C" },
+          { text: "宇宙背景辐射中一个微不足道的、消失的波动。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "你认为“法律”的本质是什么？",
+        options: [
+          { text: "永恒的正义与理性在人间的体现。", type: "A" },
+          { text: "强者为了在混乱中确立文明边界而达成的契约。", type: "B" },
+          { text: "强者统治弱者的工具，一种隐形的监视。", type: "C" },
+          { text: "扰乱人心、破坏自然的繁文缛节。", type: "D" }
+        ]
+      },
+      {
+        dim: 3,
+        text: "关于“消失”，你最难以忍受的是？",
+        options: [
+          { text: "我的意志在世界上未曾留下任何深刻的凿痕。", type: "A" },
+          { text: "被平庸的、流水账般的日常生活所消磨。", type: "B" },
+          { text: "消失本身并不可怕，可怕的是消失前的漫长痛苦。", type: "C" },
+          { text: "既然从未真正“拥有”，消失也就不值一提。", type: "D" }
+        ]
+      }
+    ];
+
+    // 16 种哲学人格结果（根据四个维度的二进制组合）
+    // key 结构：Ego/Rational/Action/Heroic -> "ERAH" 四位二进制，例如 "1111"
+    const resultProfiles = {
+      // 1. 1111：太阳王 (The Solar Sovereign) — 极端型
+      "1111": {
+        title: "太阳王",
+        subtitle: "The Solar Sovereign",
+        sharePct: 0.6,
+        tags: [
+          { label: "认知方式", value: "逻辑立法" },
+          { label: "伦理立场", value: "强力意志" },
+          { label: "本体观念", value: "绝对自我" }
+        ],
+        description:
+          "“你是光的源头，也是自己的审判者。”\n\n" +
+          "你拒绝任何未经审视的规则。在你的精神图谱中，世界并非客观存在，而是你意志投射的产物。你拥有近乎残酷的理智，用来切割平庸的感性；你修筑高耸的逻辑堡垒，只为在荒原中确立唯一的坐标。这种极致的自我中心并非自私，而是一种“自我立法”的庄严。你深知孤独是强者的勋章，而在众神的黄昏之后，你将是自己唯一的太阳。\n\n" +
+          "哲学本命：尼采 (Friedrich Nietzsche) / 兰德 (Ayn Rand)"
+      },
+      // 2. 0000：逍遥的无名氏 (The Nameless Wanderer) — 极端型
+      "0000": {
+        title: "逍遥的无名氏",
+        subtitle: "The Nameless Wanderer",
+        sharePct: 0.7,
+        tags: [
+          { label: "认知方式", value: "感官流变" },
+          { label: "伦理立场", value: "顺应自然" },
+          { label: "本体观念", value: "齐物万化" }
+        ],
+        description:
+          "“与其在岸上争辩，不如沉没于万物的呼吸。”\n\n" +
+          "你是流水中的智者，深谙“不争”的智慧。你排斥功名利禄的喧嚣，追求与自然的终极调和。在你的视角里，主体与客体的边界早已模糊，所谓的“自我”不过是宇宙的一次偶然呼吸。你以柔克刚，在极简中发现极繁。你的人生是一场向内的归隐，不留痕迹，却润物无声，在无为中抵达全能。\n\n" +
+          "哲学本命：庄子 (Zhuangzi) / 老子 (Laozi)"
+      },
+      // 3. 1011：受难的浪漫者 (The Suffering Romantic)
+      "1011": {
+        title: "受难的浪漫者",
+        subtitle: "The Suffering Romantic",
+        sharePct: 2.8,
+        tags: [
+          { label: "认知方式", value: "直觉审美" },
+          { label: "伦理立场", value: "情感殉道" },
+          { label: "本体观念", value: "悲剧英雄" }
+        ],
+        description:
+          "“你用情绪给世界染色，即使那颜色是血。”\n\n" +
+          "你是一个天生的情感祭司，拥有捕捉世界细微颤栗的天赋。对你而言，平庸的安稳等同于精神的死亡。你主动拥抱痛苦与遗憾，并将它们打磨成闪亮的勋章。在理性的坐标系之外，你建立了一套属于感官的帝国。你的人生是一场盛大的、明知不可为而为之的献祭。即便最终归于毁灭，你也要在那一瞬间爆发出的光亮中，确立自己作为“人”的最后尊严。\n\n" +
+          "哲学本命：拜伦 (Lord Byron) / 叔本华 (Arthur Schopenhauer)"
+      },
+      // 4. 1101：斯多葛的守夜人 (The Stoic Sentinel)
+      "1101": {
+        title: "斯多葛的守夜人",
+        subtitle: "The Stoic Sentinel",
+        sharePct: 2.5,
+        tags: [
+          { label: "认知方式", value: "理性节制" },
+          { label: "伦理立场", value: "自律立法" },
+          { label: "本体观念", value: "秩序堡垒" }
+        ],
+        description:
+          "“在崩塌的世界中，唯有理性的秩序是你的甲胄。”\n\n" +
+          "你是动荡时代里最冷静的观察者。你深知外界的混乱无法避免，因此你将全部的精力用来修筑内心的防线。你崇尚极度的自律，认为这是通往自由的唯一路径。你不为无法改变的悲剧而流泪，只为能够掌控的德性而战。你的孤独是清醒的，你的冷淡是慈悲的。你是精神荒原上的守夜人，在众生沉沦于欲望时，你守着名为“理性”的微弱火种。\n\n" +
+          "哲学本命：塞内卡 (Seneca) / 马可·奥勒留 (Marcus Aurelius)"
+      },
+      // 5. 1110：冷峻的建筑师 (The Cold Architect)
+      "1110": {
+        title: "冷峻的建筑师",
+        subtitle: "The Cold Architect",
+        sharePct: 1.0,
+        tags: [
+          { label: "认知方式", value: "理性构建" },
+          { label: "伦理立场", value: "强力意志" },
+          { label: "本体观念", value: "秩序边界" }
+        ],
+        description:
+          "“秩序是唯一的信仰，逻辑是剔除平庸的钢刀。”\n\n" +
+          "你致力于在混沌的世界中开辟出一块绝对清晰的领地。你厌恶模糊的情感与随机的运气，更倾向于通过因果律去推导人生的每一帧。在你眼中，美来源于极致的效率与无懈可击的结构。这种理性的傲慢让你显得与周围格格不入，但你深知，唯有建立起稳固的逻辑坐标系统，才能在纷扰的现实中确信自己的独特性。\n\n" +
+          "哲学本命：安·兰德 (Ayn Rand) / 笛卡尔 (René Descartes)"
+      },
+      // 6. 1100：逻辑的囚徒 (The Logical Prisoner)
+      "1100": {
+        title: "逻辑的囚徒",
+        subtitle: "The Logical Prisoner",
+        sharePct: 2.2,
+        tags: [
+          { label: "认知方式", value: "理性节制" },
+          { label: "伦理立场", value: "语言边界" },
+          { label: "本体观念", value: "纯粹形式" }
+        ],
+        description:
+          "“凡是不可言说的，必须保持沉默。”\n\n" +
+          "你是一个极简主义的求真者，试图剥离世界虚妄的外壳，直抵最干枯也最真实的逻辑骨架。你深切地感受到语言与现实之间的断裂，这种清醒让你在人群中陷入长久的沉默。你的人生是一场关于“界限”的探索，在思维的囚笼里，你通过精准的定义来实现精神的突围。你不需要共鸣，只需要在这片冰冷的真理荒原上，找到一个可以自我锚定的点。\n\n" +
+          "哲学本命：维特根斯坦 (Ludwig Wittgenstein)"
+      },
+      // 7. 1010：荒诞的推石者 (The Absurd Pusher)
+      "1010": {
+        title: "荒诞的推石者",
+        subtitle: "The Absurd Pusher",
+        sharePct: 2.6,
+        tags: [
+          { label: "认知方式", value: "直觉审美" },
+          { label: "伦理立场", value: "意志反抗" },
+          { label: "本体观念", value: "动态平衡" }
+        ],
+        description:
+          "“反抗本身，就是对荒诞命运最轻蔑的回答。”\n\n" +
+          "你洞察到了世界底层逻辑的崩塌与虚无，但你拒绝以此为借口陷入沉沦。你像西西弗斯一样，明知石块终将落下，却依然选择在向上推升的过程中建立属于自己的尊严。这种清醒的绝望是你生命中最耀眼的火花。你不追求结果的圆满，只在乎在每一个反抗的瞬间，确证自己那鲜活、跳动的意志。\n\n" +
+          "哲学本命：加缪 (Albert Camus)"
+      },
+      // 8. 1001：唯美的独裁者 (The Aesthetic Dictator)
+      "1001": {
+        title: "唯美的独裁者",
+        subtitle: "The Aesthetic Dictator",
+        sharePct: 2.4,
+        tags: [
+          { label: "认知方式", value: "感官体验" },
+          { label: "伦理立场", value: "艺术至上" },
+          { label: "本体观念", value: "精神贵族" }
+        ],
+        description:
+          "“生活模仿艺术，而你只为美而立法。”\n\n" +
+          "你将生命视为一场大型的行为艺术，而你是唯一的总监。平庸的道德观无法约束你，因为你的尺度只有“美”与“丑”。你追求极致的体验，哪怕这种追求会带来毁灭性的痛苦。在你的坐标系里，感性的真理永远高于理性的公式。你活在一种高傲的孤独中，等待着世界被你的审美逻辑所征服，或者被你彻底遗弃。\n\n" +
+          "哲学本命：王尔德 (Oscar Wilde) / 纳博科夫 (Vladimir Nabokov)"
+      },
+      // 9. 1000：孤独的梦游者 (The Solitary Somnambulist)
+      "1000": {
+        title: "孤独的梦游者",
+        subtitle: "The Solitary Somnambulist",
+        sharePct: 1.1,
+        tags: [
+          { label: "认知方式", value: "直觉捕捉" },
+          { label: "伦理立场", value: "自我碎片" },
+          { label: "本体观念", value: "虚构真实" }
+        ],
+        description:
+          "“我是一个看客，在自己的一生中路过。”\n\n" +
+          "你拥有无数个并行的自我，在不同的精神切片中穿梭。现实对你而言太厚重也太单调，你更愿意在文字、梦境与幻想的缝隙中寻找呼吸感。你是一个精神的拾荒者，在废墟中收集情绪的残渣，并将其拼贴成属于自己的秘密宇宙。你不需要被定义，因为任何固定的坐标都是对你流变灵魂的某种亵渎。\n\n" +
+          "哲学本命：费尔南多·佩索阿 (Fernando Pessoa)"
+      },
+      // 10. 0111：文明的牧羊人 (The Shepherd of Logos)
+      "0111": {
+        title: "文明的牧羊人",
+        subtitle: "The Shepherd of Logos",
+        sharePct: 1.2,
+        tags: [
+          { label: "认知方式", value: "逻辑演绎" },
+          { label: "伦理立场", value: "宏大叙事" },
+          { label: "本体观念", value: "必然法则" }
+        ],
+        description:
+          "“你不是在生活，你是在见证理性的演进。”\n\n" +
+          "你倾向于将个人置于宏大的时代叙事之中。你相信历史与宇宙背后有一套不可撼动的理性逻辑，而你则是这套逻辑的忠实注脚。你的人生使命是寻找普遍性的真理，通过融入集体或更高的秩序来消解个体的孤立感。你的悲悯来源于对必然性的服从，在众生的喧嚣中，你听到了真理平稳运行的齿轮声。\n\n" +
+          "哲学本命：黑格尔 (G.W.F. Hegel)"
+      },
+      // 11. 0110：机械的观测者 (The Mechanical Observer) — 平衡型
+      "0110": {
+        title: "机械的观测者",
+        subtitle: "The Mechanical Observer",
+        sharePct: 5.2,
+        tags: [
+          { label: "认知方式", value: "客观还原" },
+          { label: "伦理立场", value: "祛魅逻辑" },
+          { label: "本体观念", value: "因果决定" }
+        ],
+        description:
+          "“世界是精准运行的时钟，而你负责观察它的磨损。”\n\n" +
+          "你拥有一双近乎冷酷的解剖之眼，能够剥离一切温情脉脉的幻象，看到事物最底层的物理属性。你认为情感不过是电信号的扰动，而自由意志则是对复杂因果律的无知。在这种极度的祛魅中，你获得了一种平静的优越感——当你不再被主观愿望所左右时，你就成为了那个最接近真相的旁观者。\n\n" +
+          "哲学本命：拉·美特利 (Julien Offray de La Mettrie)"
+      },
+      // 12. 0101：永恒的朝圣者 (The Eternal Pilgrim) — 平衡型
+      "0101": {
+        title: "永恒的朝圣者",
+        subtitle: "The Eternal Pilgrim",
+        sharePct: 4.8,
+        tags: [
+          { label: "认知方式", value: "理性体悟" },
+          { label: "伦理立场", value: "必然性秩序" },
+          { label: "本体观念", value: "泛神消解" }
+        ],
+        description:
+          "“在必然性的宁静中，抵达与神性的合一。”\n\n" +
+          "你追求的是一种智力上的终极宁静。你认为自由并非随心所欲，而是对宇宙法则的深度认同。当你理解了每一场苦难与喜悦背后的逻辑必然时，你就从狭隘的自我中解脱了出来。你的人生是一场通往“绝对统一”的朝圣，通过消解小我，你在宏大的秩序中找到了永不坍塌的锚点。\n\n" +
+          "哲学本命：斯宾诺莎 (Baruch Spinoza)"
+      },
+      // 13. 0100：空无的坐标点 (The Void Coordinate)
+      "0100": {
+        title: "空无的坐标点",
+        subtitle: "The Void Coordinate",
+        sharePct: 1.4,
+        tags: [
+          { label: "认知方式", value: "逻辑荒谬" },
+          { label: "伦理立场", value: "绝对客观" },
+          { label: "本体观念", value: "精神真空" }
+        ],
+        description:
+          "“真理是一片荒原，而你是唯一的刻度。”\n\n" +
+          "你是一个极致的理性虚无主义者。你拥有强大的逻辑分析能力，却发现逻辑的尽头是一片虚空。你站在文明的边缘，看着所有的意义在理性的审视下瓦解。这种荒凉感并未让你崩溃，反而让你获得了一种由于彻底清醒而带来的自由。既然世界没有预设的答案，你便成为了这片虚无中唯一的、不需要解释的观测者。\n\n" +
+          "哲学本命：现代逻辑实证主义 / 埃米尔·库兰 (E.M. Cioran)"
+      },
+      // 14. 0011：醉后的酒神 (The Dionysian Drunkard)
+      "0011": {
+        title: "醉后的酒神",
+        subtitle: "The Dionysian Drunkard",
+        sharePct: 1.8,
+        tags: [
+          { label: "认知方式", value: "冲动直觉" },
+          { label: "伦理立场", value: "生命张力" },
+          { label: "本体观念", value: "消融体验" }
+        ],
+        description:
+          "“在痛苦与狂欢的交织中，粉碎个体意志的囚笼。”\n\n" +
+          "你排斥一切死板的教条与克制的理性。你追求的是那种让灵魂颤栗的、具有原始生命力的冲动。你的人生是一场不停歇的庆典，在情感的高潮中，你感受到了与宇宙原始力量的共振。这种“自毁式”的沉溺是你对抗虚无的唯一方式。你拒绝被定义，只愿化为一团流动的火焰，在瞬间的迸发中照亮存在的本质。\n\n" +
+          "哲学本命：早期尼采 (The Birth of Tragedy)"
+      },
+      // 15. 0010：流动的印象 (The Fluid Impression)
+      "0010": {
+        title: "流动的印象",
+        subtitle: "The Fluid Impression",
+        sharePct: 3.0,
+        tags: [
+          { label: "认知方式", value: "感官流变" },
+          { label: "伦理立场", value: "审美消解" },
+          { label: "本体观念", value: "去中心化" }
+        ],
+        description:
+          "“捕捉瞬息万变的影迹，你活在时间的褶皱里。”\n\n" +
+          "你对稳固的结论充满怀疑，更倾向于相信那些稍纵即逝的感官碎片。你的思维像是一场流动的盛宴，捕捉着光线、声音与气味的微妙组合。你不需要建立一个庞大的哲学体系，因为在你看来，世界本身就是由无数个互不相干的奇迹瞬间拼凑而成的。这种轻盈的生存姿态让你显得疏离而优雅，仿佛你只是这个时空的一位临时旅客。\n\n" +
+          "哲学本命：德彪西 (Claude Debussy) 思维 / 柏格森 (Henri Bergson)"
+      },
+      // 16. 0001：静默的归隐者 (The Silent Hermit)
+      "0001": {
+        title: "静默的归隐者",
+        subtitle: "The Silent Hermit",
+        sharePct: 6.2,
+        tags: [
+          { label: "认知方式", value: "审美直觉" },
+          { label: "伦理立场", value: "伦理隐退" },
+          { label: "本体观念", value: "悲悯共生" }
+        ],
+        description:
+          "“采菊东篱下，你在山川中寻找走失的自己。”\n\n" +
+          "你的人生是一场盛大的撤退。你从欲望与权力的战场中悄然抽离，试图在自然的寂静中寻回被文明磨损的灵性。你对众生的痛苦持有一种深沉而克制的悲悯，但你选择以沉默作为回应。这种隐退并非逃避，而是一种更高级的“重塑”。在万物荣枯的节奏中，你重新认领了自己的生命本命，获得了一种不需要向世界证明的平静。\n\n" +
+          "哲学本命：陶渊明 / 梭罗 (Henry David Thoreau)"
+      }
+    };
+
+    // 状态 ----------------------------------------------
+    let currentIndex = 0;
+    const scores = { A: 0, B: 0, C: 0, D: 0 };
+    const dimScores = [0, 0, 0, 0];
+    /** 答题历史：用于回溯时精准扣分，每项为 { type, dim } */
+    let answerHistory = [];
+    /** 题目切换：新题淡入时长（ms），0.7s */
+    const QUESTION_TRANSITION_MS = 700;
+    /** 旧题淡出等待时长（ms），0.7s 后再替换内容并触发新题淡入 */
+    const QUESTION_EXIT_MS = 700;
+
+    /** 当前结果页展示的人格档案，用于生成分享海报 */
+    let lastProfile = null;
+
+    // DOM 获取 ------------------------------------------
+    const screenCover = document.getElementById("screen-cover");
+    const screenQuiz = document.getElementById("screen-quiz");
+    const screenResult = document.getElementById("screen-result");
+
+    const startBtn = document.getElementById("startBtn");
+    const restartBtnTop = document.getElementById("restartBtnTop");
+    const restartBtnBottom = document.getElementById("restartBtnBottom");
+    const shareBtn = document.getElementById("shareBtn");
+
+    const questionTextEl = document.getElementById("questionText");
+    const optionsContainerEl = document.getElementById("optionsContainer");
+    const metaProgressEl = document.getElementById("metaProgress");
+    const progressInnerEl = document.getElementById("progressInner");
+
+    const resultNameEnEl = document.getElementById("resultNameEn");
+    const resultNameCnEl = document.getElementById("resultNameCn");
+    const badgeRowEl = document.getElementById("badgeRow");
+    const resultDescriptionEl = document.getElementById("resultDescription");
+    const questionCardEl = document.getElementById("questionCard");
+    const questionBlockEl = document.getElementById("questionBlock");
+    const retraceBtn = document.getElementById("retraceBtn");
+
+    // 辅助函数 ------------------------------------------
+    function switchScreen(showScreen) {
+      [screenCover, screenQuiz, screenResult].forEach((s) => {
+        if (s === showScreen) {
+          s.classList.add("active");
+          s.setAttribute("aria-hidden", "false");
+        } else {
+          s.classList.remove("active");
+          s.setAttribute("aria-hidden", "true");
+        }
+      });
+    }
+
+    function resetState() {
+      currentIndex = 0;
+      answerHistory = [];
+      scores.A = scores.B = scores.C = scores.D = 0;
+      for (let i = 0; i < dimScores.length; i++) {
+        dimScores[i] = 0;
+      }
+      updateProgress();
+      renderQuestion(true);
+      updateRetraceVisibility();
+    }
+
+    function updateProgress() {
+      const total = questions.length;
+      const current = Math.min(currentIndex + 1, total);
+      metaProgressEl.textContent = `Q${current} / ${total}`;
+      const percent = (currentIndex / total) * 100;
+      progressInnerEl.style.width = percent + "%";
+    }
+
+    // 由四个维度分数计算二进制人格键值，例如 "1011"
+    function getDimKey() {
+      const bits = dimScores.map((score) => (score > 20 ? 1 : 0));
+      return {
+        key: bits.join(""),
+        bits
+      };
+    }
+
+    /**
+     * 题目切换动效：先旧题淡出 1s → 替换文字与选项 → 强制重绘 → 新题淡入 2s
+     * @param {Function} updateContent - 在淡出结束后执行，用于更新题目数字、题干、选项
+     * @param {Function} callback - 动效全部结束后的回调
+     */
+    function runQuestionTransition(updateContent, callback) {
+      if (!questionBlockEl) {
+        if (updateContent) updateContent();
+        if (callback) callback();
+        return;
+      }
+      questionBlockEl.classList.remove("question-enter", "question-enter-active");
+      questionBlockEl.classList.add("question-exit");
+      questionBlockEl.offsetHeight;
+
+      setTimeout(() => {
+        if (updateContent) updateContent();
+        questionBlockEl.offsetHeight;
+        questionBlockEl.classList.remove("question-exit");
+        questionBlockEl.classList.add("question-enter");
+        questionBlockEl.offsetHeight;
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            questionBlockEl.classList.add("question-enter-active");
+            setTimeout(() => {
+              questionBlockEl.classList.remove("question-enter", "question-enter-active");
+              if (callback) callback();
+            }, QUESTION_TRANSITION_MS);
+          });
+        });
+      }, QUESTION_EXIT_MS);
+    }
+
+    function updateRetraceVisibility() {
+      if (retraceBtn) {
+        retraceBtn.classList.toggle("hidden", currentIndex === 0);
+      }
+    }
+
+    function fillQuestionDOM() {
+      const q = questions[currentIndex];
+      if (!q) return;
+      updateProgress();
+      questionTextEl.textContent = q.text;
+      optionsContainerEl.innerHTML = "";
+
+      q.options.forEach((opt, idx) => {
+        const li = document.createElement("li");
+        li.className = "option";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+
+        const labelSpan = document.createElement("span");
+        labelSpan.className = "option-label";
+        labelSpan.textContent = opt.text;
+
+        const indexSpan = document.createElement("span");
+        indexSpan.className = "option-index";
+        indexSpan.textContent = String.fromCharCode(65 + idx);
+
+        btn.appendChild(labelSpan);
+        btn.appendChild(indexSpan);
+
+        btn.addEventListener("click", () => {
+          handleAnswer(opt.type);
+        });
+
+        li.appendChild(btn);
+        optionsContainerEl.appendChild(li);
+      });
+    }
+
+    function renderQuestion(skipTransition) {
+      if (!questions[currentIndex]) return;
+
+      if (skipTransition) {
+        fillQuestionDOM();
+        updateRetraceVisibility();
+        return;
+      }
+
+      runQuestionTransition(fillQuestionDOM, updateRetraceVisibility);
+    }
+
+    function handleAnswer(type) {
+      const q = questions[currentIndex];
+      if (!q) return;
+
+      answerHistory.push({ type, dim: q.dim });
+
+      if (type === "A" || type === "B") {
+        const dimIndex = typeof q.dim === "number" ? q.dim : null;
+        if (dimIndex !== null && dimIndex >= 0 && dimIndex < dimScores.length) {
+          dimScores[dimIndex] += 5;
+        }
+      }
+      if (scores.hasOwnProperty(type)) {
+        scores[type] += 1;
+      }
+
+      currentIndex += 1;
+      if (currentIndex >= questions.length) {
+        showResult();
+      } else {
+        updateProgress();
+        renderQuestion();
+      }
+    }
+
+    function handleRetrace() {
+      if (currentIndex <= 0 || answerHistory.length === 0) return;
+
+      const last = answerHistory.pop();
+      currentIndex -= 1;
+
+      if (last.type === "A" || last.type === "B") {
+        const dimIndex = typeof last.dim === "number" ? last.dim : null;
+        if (dimIndex !== null && dimIndex >= 0 && dimIndex < dimScores.length) {
+          dimScores[dimIndex] -= 5;
+        }
+      }
+      if (scores.hasOwnProperty(last.type)) {
+        scores[last.type] -= 1;
+      }
+
+      updateProgress();
+      renderQuestion();
+    }
+
+    function showResult() {
+      // 基于四个维度分数计算 16 种哲学人格中的一种
+      const { key, bits } = getDimKey();
+      const profile = resultProfiles[key] || resultProfiles["0000"];
+      const tags = profile.tags;
+
+      // 视觉：上方为大号人格名称（中文），下方为英文标题
+      resultNameEnEl.textContent = profile.title;
+      resultNameCnEl.textContent = profile.subtitle;
+
+      badgeRowEl.innerHTML = "";
+      tags.forEach((tag) => {
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.textContent = `${tag.label}: ${tag.value}`;
+        badgeRowEl.appendChild(badge);
+      });
+
+      const sharePct = profile.sharePct != null ? profile.sharePct : 4;
+      const scarcityLine =
+        "\n\n在象征坐标中，约 " + sharePct + "% 的人落在此型。";
+      resultDescriptionEl.textContent = profile.description + scarcityLine;
+
+      progressInnerEl.style.width = "100%";
+      metaProgressEl.textContent = `DONE / ${questions.length}`;
+
+      lastProfile = profile;
+      switchScreen(screenResult);
+    }
+
+    // 事件绑定 ------------------------------------------
+    startBtn.addEventListener("click", () => {
+      resetState();
+      switchScreen(screenQuiz);
+    });
+
+    function restart() {
+      resetState();
+      switchScreen(screenQuiz);
+    }
+
+    restartBtnTop.addEventListener("click", restart);
+    restartBtnBottom.addEventListener("click", restart);
+
+    /**
+     * 生成海报：直接截取结果页 .frame，与页面视觉完全一致。
+     * 包含 PHILO-TYPE、人格名称、英文名、三维标签、长段解析；截取时隐藏所有按钮；无二维码。
+     */
+    function handleShare() {
+      if (!lastProfile || typeof html2canvas === "undefined") {
+        alert("请先完成测试以生成海报。");
+        return;
+      }
+
+      const frameEl = document.querySelector(".frame");
+      if (!frameEl) return;
+
+      document.body.classList.add("poster-capturing");
+
+      html2canvas(frameEl, {
+        useCORS: true,
+        scale: 2,
+        backgroundColor: "#000",
+        logging: false,
+        allowTaint: true
+      }).then((canvas) => {
+        document.body.classList.remove("poster-capturing");
+        const link = document.createElement("a");
+        link.download = "哲学主人格-" + lastProfile.title + ".png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }).catch(() => {
+        document.body.classList.remove("poster-capturing");
+        alert("海报生成失败，请重试。");
+      });
+    }
+
+    if (shareBtn) {
+      shareBtn.addEventListener("click", handleShare);
+    }
+
+    if (retraceBtn) {
+      retraceBtn.addEventListener("click", handleRetrace);
+    }
+
+    // 初始化 --------------------------------------------
+    renderQuestion(true);
+    updateProgress();
+  </script>
+</body>
+</html>
